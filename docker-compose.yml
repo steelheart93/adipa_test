@@ -1,0 +1,60 @@
+version: '3.8'
+
+services:
+  db:
+    image: mysql:8.0
+    container_name: adipa_db
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: wordpress
+      MYSQL_USER: wp_user
+      MYSQL_PASSWORD: wp_password
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-u", "root", "-prootpassword"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    ports:
+      - "3306:3306"
+
+  wordpress:
+    image: wordpress:latest
+    container_name: adipa_wp
+    ports:
+      - "8080:80"
+    environment:
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_USER: wp_user
+      WORDPRESS_DB_PASSWORD: wp_password
+      WORDPRESS_DB_NAME: wordpress
+    depends_on:
+      db:
+        condition: service_healthy
+
+  wp-setup:
+    image: wordpress:cli
+    container_name: adipa_wp_setup
+    depends_on:
+      - wordpress
+    volumes:
+      - ./scripts/setup-woocommerce.sh:/setup.sh
+    environment:
+      WORDPRESS_DB_HOST: db
+      WORDPRESS_DB_USER: wp_user
+      WORDPRESS_DB_PASSWORD: wp_password
+      WORDPRESS_DB_NAME: wordpress
+    entrypoint: ["bash", "/setup.sh"]
+
+  app:
+    build: ./version-a
+    container_name: adipa_fastapi
+    ports:
+      - "8000:8000"
+    environment:
+      - API_KEY=adipa_secret_key_2026
+      - WC_URL=http://wordpress:80
+      - WC_CONSUMER_KEY=ck_adipa_test_key
+      - WC_CONSUMER_SECRET=cs_adipa_test_secret
+      - MAX_FIXED_DISCOUNT=500000
+    depends_on:
+      - wordpress
