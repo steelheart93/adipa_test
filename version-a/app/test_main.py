@@ -10,7 +10,8 @@ def test_health_check():
     assert response.json()["status"] == "ok"
 
 def test_unauthorized_access():
-    response = client.get("/api/v1/coupons")
+    # Enviamos una llave incorrecta para forzar el 401
+    response = client.get("/api/v1/coupons", headers={"X-API-Key": "llave_falsa_123"})
     assert response.status_code == 401
     assert response.json()["detail"] == "Invalid API Key"
 
