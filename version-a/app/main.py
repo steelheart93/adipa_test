@@ -55,11 +55,8 @@ def verify_api_key(x_api_key: str = Header(...)):
 async def wc_request(method: str, endpoint: str, data: dict = None):
     url = f"{WC_URL}/wp-json/wc/v3/{endpoint}"
     
-    # Usamos nuestra propia API Key como pase VIP gracias al mu-plugin
-    headers = {
-        "Host": "localhost:8080",
-        "X-API-Key": API_KEY
-    }
+    # Solo enviamos el Host para que WordPress no nos redirija mal
+    headers = {"Host": "localhost:8080"}
     
     async with httpx.AsyncClient(follow_redirects=True) as client:
         try:
@@ -70,11 +67,7 @@ async def wc_request(method: str, endpoint: str, data: dict = None):
                 response = await request_func(url, json=data, headers=headers)
             
             response.raise_for_status()
-            
-            try:
-                return response.json()
-            except Exception:
-                raise HTTPException(status_code=500, detail=f"Respuesta no es JSON: {response.text}")
+            return response.json()
                 
         except httpx.HTTPStatusError as e:
             raise HTTPException(status_code=e.response.status_code, detail=f"WC Error {e.response.status_code}: {e.response.text}")
