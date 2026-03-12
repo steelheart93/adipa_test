@@ -7,8 +7,16 @@ import httpx
 import os
 import uuid
 
-# Importamos la base de datos local
 from app.database import get_db, LocalCoupon, CouponUsage
+
+import logging
+
+# Configuración de logs
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s - %(name)s - %(levelname)s - %(message)s"
+)
+logger = logging.getLogger("adipa_api")
 
 # --- Configuración ---
 API_KEY = os.getenv("API_KEY", "adipa_secret_key_2026")
@@ -129,25 +137,51 @@ async def health_check():
     return {"status": "ok", "time": datetime.now().isoformat()}
 
 @app.post("/api/v1/coupons")
-async def create_coupon(coupon: CouponCreate, api_key: str = Depends(verify_api_key), db: Session = Depends(get_db)):
+async def create_coupon(
+    coupon: CouponCreate, 
+    api_key: str = Depends(verify_api_key), 
+    db: Session = Depends(get_db)
+):
+    logger.info(f"Solicitud recibida: Creando cupón tipo '{coupon.type}' para {coupon.email or 'uso general'}")
+
+    # --- APLICAR REGLA 5: Ajuste de Amount para Birthday ---
+    # Lo hacemos aquí arriba para que tanto el payload de WC como la DB local tengan el dato correcto
+    if coupon.type == "birthday" and coupon.amount > 15:
+        logger.warning(f"REGLA 5: El monto {coupon.amount}% para Birthday excede el límite. Ajustando a 15.00%")
+        coupon.amount = 15
+
+    # Generar código único (ej: bd-00dc04)
     code = generate_code(coupon.type)
+    
+    # Preparamos el payload (esto ya usará el coupon.amount ajustado arriba)
     wc_payload = await process_coupon_payload(coupon, db, code)
     
-    # Crear en WooCommerce
+    # 1. Crear en WooCommerce
+    logger.info(f"Enviando petición a WooCommerce para el código: {code}")
     wc_response = await wc_request("POST", "coupons", wc_payload)
     
-    # Guardar en Base de Datos Local (Reglas 3 y 4)
+    # 2. Guardar en Base de Datos Local (Tracking de Reglas 3 y 4)
+    logger.info(f"Registrando cupón {code} en base de datos local para control de restricciones.")
     local_coupon = LocalCoupon(
         code=code,
         type=coupon.type,
         discount_type=coupon.discount_type,
+        amount=float(coupon.amount), # Guardamos el monto final aplicado
         usage_limit=coupon.usage_limit,
         email_restriction=coupon.email if coupon.type in ["birthday", "gift_card", "referral"] else None
     )
     db.add(local_coupon)
     db.commit()
 
-    return {"data": wc_response, "meta": {"local_code": code}}
+    logger.info(f"¡Cupón {code} creado exitosamente!")
+    
+    return {
+        "data": wc_response, 
+        "meta": {
+            "local_tracking": "enabled",
+            "applied_rules": ["Rule 5 (Limit Check)"] if coupon.type == "birthday" else []
+        }
+    }
 
 @app.post("/api/v1/coupons/bulk")
 async def bulk_create_coupons(bulk: BulkCouponCreate, api_key: str = Depends(verify_api_key), db: Session = Depends(get_db)):
