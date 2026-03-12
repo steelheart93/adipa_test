@@ -14,6 +14,9 @@ wp plugin install woocommerce --activate --path="/var/www/html" --allow-root
 # Forzar la creación de tablas de WooCommerce
 wp wc update --path="/var/www/html" --allow-root
 
+# Activar URLs amigables (Permalinks) para que la API REST funcione
+wp rewrite structure '/%postname%/' --hard --path="/var/www/html" --allow-root
+
 # Inyectar las API Keys fijas directamente en la base de datos (para que FastAPI las conozca)
 wp db query "INSERT INTO wp_woocommerce_api_keys (user_id, description, permissions, consumer_key, consumer_secret, truncated_key) VALUES (1, 'FastAPI Key', 'read_write', 'ck_adipa_test_key', 'cs_adipa_test_secret', 'ck_adipa');" --path="/var/www/html" --allow-root
 

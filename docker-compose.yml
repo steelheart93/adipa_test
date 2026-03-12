@@ -31,6 +31,8 @@ services:
     depends_on:
       db:
         condition: service_healthy
+    volumes:
+      - wp_data:/var/www/html
 
   wp-setup:
     image: wordpress:cli
@@ -39,6 +41,7 @@ services:
       - wordpress
     volumes:
       - ./scripts/setup-woocommerce.sh:/setup.sh
+      - wp_data:/var/www/html
     environment:
       WORDPRESS_DB_HOST: db
       WORDPRESS_DB_USER: wp_user
@@ -59,3 +62,6 @@ services:
       - MAX_FIXED_DISCOUNT=500000
     depends_on:
       - wordpress
+
+volumes:
+  wp_data:
