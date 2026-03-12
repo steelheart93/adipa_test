@@ -1,0 +1,49 @@
+{
+  "info": {
+    "name": "ADIPA - Microservicio Cupones",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Health Check",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "http://localhost:8000/api/v1/health"
+      }
+    },
+    {
+      "name": "Crear Cupón (Regla 5)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "adipa_secret_key_2026",
+            "type": "text"
+          },
+          { "key": "Content-Type", "value": "application/json", "type": "text" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"type\": \"birthday\",\n    \"discount_type\": \"percent\",\n    \"amount\": 50,\n    \"email\": \"test@adipa.com\",\n    \"categories\": [],\n    \"usage_limit\": 1,\n    \"expiration_days\": 30\n}"
+        },
+        "url": "http://localhost:8000/api/v1/coupons"
+      }
+    },
+    {
+      "name": "Listar Cupones",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "X-API-Key",
+            "value": "adipa_secret_key_2026",
+            "type": "text"
+          }
+        ],
+        "url": "http://localhost:8000/api/v1/coupons"
+      }
+    }
+  ]
+}

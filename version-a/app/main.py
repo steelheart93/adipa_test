@@ -11,6 +11,8 @@ from app.database import get_db, LocalCoupon, CouponUsage
 
 import logging
 
+import utils.transport
+import utils.session
 # Configuración de logs
 logging.basicConfig(
     level=logging.INFO,
