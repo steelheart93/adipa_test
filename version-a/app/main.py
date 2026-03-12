@@ -53,21 +53,25 @@ def verify_api_key(x_api_key: str = Header(...)):
 
 # --- Helper: Cliente WooCommerce ---
 async def wc_request(method: str, endpoint: str, data: dict = None):
-    url = f"{WC_URL}/?rest_route=/wc/v3/{endpoint}"
-    auth = (WC_KEY, WC_SECRET)
-    # Agregamos follow_redirects=True para manejar la redirección interna de WP
+    # Volvemos a la ruta limpia de wp-json
+    url = f"{WC_URL}/wp-json/wc/v3/{endpoint}"
+    
+    # TRUCO: Pasamos las keys por query params para que Apache no bloquee la autenticación
+    params = {"consumer_key": WC_KEY, "consumer_secret": WC_SECRET}
+    if method == "GET" and data:
+        params.update(data)
+        
     async with httpx.AsyncClient(follow_redirects=True) as client:
         try:
             if method == "GET":
-                response = await client.get(url, auth=auth, params=data)
+                response = await client.get(url, params=params)
             elif method in ["POST", "PUT", "DELETE"]:
                 request_func = getattr(client, method.lower())
-                response = await request_func(url, auth=auth, json=data)
+                response = await request_func(url, params=params, json=data)
             
             response.raise_for_status()
             return response.json()
         except httpx.HTTPStatusError as e:
-            # Ahora capturamos el código de estado para no ir a ciegas
             raise HTTPException(status_code=e.response.status_code, detail=f"WC Error {e.response.status_code}: {e.response.text}")
 
 # --- Helper: Reglas de Negocio Comunes ---

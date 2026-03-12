@@ -2,7 +2,7 @@ version: '3.8'
 
 services:
   db:
-    image: mysql:8.0
+    image: mysql:5.7
     container_name: adipa_db
     environment:
       MYSQL_ROOT_PASSWORD: rootpassword
@@ -36,6 +36,7 @@ services:
 
   wp-setup:
     image: wordpress:cli
+    user: root
     container_name: adipa_wp_setup
     depends_on:
       - wordpress
