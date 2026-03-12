@@ -53,7 +53,7 @@ def verify_api_key(x_api_key: str = Header(...)):
 
 # --- Helper: Cliente WooCommerce ---
 async def wc_request(method: str, endpoint: str, data: dict = None):
-    url = f"{WC_URL}/wp-json/wc/v3/{endpoint}"
+    url = f"{WC_URL}/?rest_route=/wc/v3/{endpoint}"
     auth = (WC_KEY, WC_SECRET)
     # Agregamos follow_redirects=True para manejar la redirección interna de WP
     async with httpx.AsyncClient(follow_redirects=True) as client:
