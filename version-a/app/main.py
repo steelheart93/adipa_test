@@ -54,29 +54,27 @@ def verify_api_key(x_api_key: str = Header(...)):
 # --- Helper: Cliente WooCommerce ---
 async def wc_request(method: str, endpoint: str, data: dict = None):
     url = f"{WC_URL}/wp-json/wc/v3/{endpoint}"
-    params = {"consumer_key": WC_KEY, "consumer_secret": WC_SECRET}
-    if method == "GET" and data:
-        params.update(data)
-        
-    # TRUCO MAESTRO: Engañamos a WordPress enviando el Host que espera
-    # para que no haga una redirección 301 hacia el localhost del contenedor
-    headers = {"Host": "localhost:8080"}
-        
+    
+    # Usamos nuestra propia API Key como pase VIP gracias al mu-plugin
+    headers = {
+        "Host": "localhost:8080",
+        "X-API-Key": API_KEY
+    }
+    
     async with httpx.AsyncClient(follow_redirects=True) as client:
         try:
             if method == "GET":
-                response = await client.get(url, params=params, headers=headers)
+                response = await client.get(url, params=data, headers=headers)
             elif method in ["POST", "PUT", "DELETE"]:
                 request_func = getattr(client, method.lower())
-                response = await request_func(url, params=params, json=data, headers=headers)
+                response = await request_func(url, json=data, headers=headers)
             
             response.raise_for_status()
             
-            # Si WP nos devuelve HTML en vez de JSON, lo capturamos aquí
             try:
                 return response.json()
             except Exception:
-                raise HTTPException(status_code=500, detail=f"Respuesta no es JSON. Cuerpo: {response.text}")
+                raise HTTPException(status_code=500, detail=f"Respuesta no es JSON: {response.text}")
                 
         except httpx.HTTPStatusError as e:
             raise HTTPException(status_code=e.response.status_code, detail=f"WC Error {e.response.status_code}: {e.response.text}")
